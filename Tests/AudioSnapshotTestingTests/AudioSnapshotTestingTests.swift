@@ -35,7 +35,7 @@ private extension AVAudioPCMBuffer {
         let file = try AVAudioFile(
             forReading: Bundle.module.url(forResource: wave, withExtension: "wav")!
         )
-        let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length))!
+        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)))
         try file.read(into: buffer)
         return buffer
     }
