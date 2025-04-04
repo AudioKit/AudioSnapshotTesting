@@ -51,13 +51,13 @@ class MyAudioTests: XCTestCase {
 
 ### Features
 
-- `AVAudioPCMBuffer` waveform snapshots
-- `AVAudioPCMBuffer` overlayed waveform snapshots
-- TODO: Spectrogram
-- TODO: Spectra
-- TODO: Test against other reference implementations and with known audio files
-- TODO: Documentation
-- TODO: Mention JUCE
+- [x] `AVAudioPCMBuffer` waveform snapshots
+- [x] `AVAudioPCMBuffer` overlayed waveform snapshots
+- [ ] Spectrogram
+- [ ] Spectra
+- [ ] Test against other reference implementations and with known audio files
+- [ ] Documentation
+- [ ] Mention JUCE
 
 ## Contributing
 
