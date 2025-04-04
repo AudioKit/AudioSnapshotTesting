@@ -58,6 +58,7 @@ class MyAudioTests: XCTestCase {
 - [ ] Test against other reference implementations and with known audio files
 - [ ] Documentation
 - [ ] Mention JUCE
+- [ ] Link blog post
 
 ## Contributing
 
