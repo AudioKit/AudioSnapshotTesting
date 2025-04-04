@@ -9,11 +9,11 @@ let package = Package(
     products: [
         .library(
             name: "AudioSnapshotTesting",
-            targets: ["AudioSnapshotTesting"]),
+            targets: ["AudioSnapshotTesting"]
+        )
     ],
     dependencies: [
-        .package(url: "https://github.com/pointfreeco/swift-snapshot-testing", from: "1.17.6"),
-
+        .package(url: "https://github.com/pointfreeco/swift-snapshot-testing", from: "1.17.6")
     ],
     targets: [
         .target(
