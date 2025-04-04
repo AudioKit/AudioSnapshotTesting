@@ -24,23 +24,25 @@ public extension Snapshotting where Format == PlatformImage, Value == (AVAudioPC
                 let (buckets2, max2) = buffer2.reduce(bucketCount: width)
                 let data1 = buckets1.enumerated().map(Bucket.init)
                 let data2 = buckets2.enumerated().map(Bucket.init)
+                let verticalPadding: CGFloat = 4
+                let waveformHeight = CGFloat(height) - (verticalPadding * 2)
                 let waveform1 = WaveformView(
                     buckets: data1,
                     absMax: max1,
-                    height: CGFloat(height - 8),
+                    height: waveformHeight,
                     color: .red
                 )
                 let waveform2 = WaveformView(
                     buckets: data2,
                     absMax: max2,
-                    height: CGFloat(height - 8),
+                    height: waveformHeight,
                     color: .green
                 )
                 let waveform = ZStack {
                     waveform1
                     waveform2
                 }
-                .padding(.vertical, 4)
+                .padding(.vertical, verticalPadding)
                 .background(Color.black)
                 return PlatformHostingView(rootView: waveform.environment(\.colorScheme, .light))
             }
@@ -53,15 +55,17 @@ public extension Snapshotting where Format == PlatformImage, Value == AVAudioPCM
     static func waveform(width: Int, height: Int) -> Snapshotting {
         Snapshotting<PlatformView, PlatformImage>.image(size: .init(width: width, height: height))
             .pullback { buffer in
+                let verticalPadding: CGFloat = 4
+                let waveformHeight = CGFloat(height) - (verticalPadding * 2)
                 let (buckets, max) = buffer.reduce(bucketCount: width)
                 let data = buckets.enumerated().map(Bucket.init)
                 let waveform = WaveformView(
                     buckets: data,
                     absMax: max,
-                    height: CGFloat(height - 8),
+                    height: waveformHeight,
                     color: .red
                 )
-                .padding(.vertical, 4)
+                .padding(.vertical, verticalPadding)
                 .background(Color.black)
                 return PlatformHostingView(rootView: waveform.environment(\.colorScheme, .light))
             }
