@@ -26,6 +26,6 @@ let package = Package(
             name: "AudioSnapshotTestingTests",
             dependencies: ["AudioSnapshotTesting"],
             resources: [.process("Resources")]
-        ),
+        )
     ]
 )
