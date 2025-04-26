@@ -30,6 +30,38 @@ func fileWaveformOverlay() async throws {
     )
 }
 
+@Test(
+    .snapshots(record: false, diffTool: .ksdiff),
+    arguments: ["1hz@32768", "1hz2hz@32768", "2hz@32768"]
+)
+@MainActor
+func perfectSpectrum(wave: String) async throws {
+    let buffer = try AVAudioPCMBuffer.read(wave: wave)
+    assertSnapshot(
+        of: buffer,
+        as: .spectrum(
+            width: 500,
+            height: 200,
+            window: .init(repeating: 1, count: Int(buffer.frameLength))
+        ),
+        named: wave
+    )
+}
+
+@Test(
+    .snapshots(record: false, diffTool: .ksdiff),
+    arguments: ["1hz@44100", "white", "brown", "pink", "square", "triangle", "sawtooth"]
+)
+@MainActor
+func windowedSpectrum(wave: String) async throws {
+    let buffer = try AVAudioPCMBuffer.read(wave: wave)
+    assertSnapshot(
+        of: buffer,
+        as: .spectrum(width: 1500, height: 400),
+        named: wave
+    )
+}
+
 private extension AVAudioPCMBuffer {
     static func read(wave: String) throws -> AVAudioPCMBuffer {
         let file = try AVAudioFile(

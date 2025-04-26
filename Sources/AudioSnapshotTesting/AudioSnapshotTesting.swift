@@ -17,6 +17,9 @@ typealias PlatformHostingView = _UIHostingView
 @MainActor
 public extension Snapshotting where Format == PlatformImage, Value == (AVAudioPCMBuffer, AVAudioPCMBuffer) {
     /// Generates a overlayed waveform snapshot of the given tuple of `AVAudioPCMBuffer`s.
+    /// - Parameters:
+    ///    - width: The width of the resulting image.
+    ///    - height: The height of the resulting image.
     static func waveform(width: Int, height: Int) -> Snapshotting {
         Snapshotting<PlatformView, PlatformImage>.image(size: .init(width: width, height: height))
             .pullback { buffer1, buffer2 in
@@ -52,6 +55,9 @@ public extension Snapshotting where Format == PlatformImage, Value == (AVAudioPC
 @MainActor
 public extension Snapshotting where Format == PlatformImage, Value == AVAudioPCMBuffer {
     /// Generates a waveform snapshot of the given `AVAudioPCMBuffer`.
+    /// - Parameters:
+    ///    - width: The width of the resulting image.
+    ///    - height: The height of the resulting image.
     static func waveform(width: Int, height: Int) -> Snapshotting {
         Snapshotting<PlatformView, PlatformImage>.image(size: .init(width: width, height: height))
             .pullback { buffer in
@@ -68,6 +74,35 @@ public extension Snapshotting where Format == PlatformImage, Value == AVAudioPCM
                 .padding(.vertical, verticalPadding)
                 .background(Color.black)
                 return PlatformHostingView(rootView: waveform.environment(\.colorScheme, .light))
+            }
+    }
+
+    /// Generates a frequency spectrum of the given `AVAudioPCMBuffer`.
+    /// - Parameters:
+    ///    - width: The width of the resulting image.
+    ///    - height: The height of the resulting image.
+    ///    - window: An optional array of floats representing the window function to apply before computing the FFT. If not provided, a Hann window will be used by default.
+    ///    - threshold: A float value between 0 and 1 that determines the minimum amplitude required for a frequency bin to be included in the resulting image.
+    @available(iOS 16, macOS 13, *)
+    static func spectrum(
+        width: Int,
+        height: Int,
+        window: [Float]? = nil,
+        threshold: Float = 0.005
+    ) -> Snapshotting {
+        Snapshotting<PlatformView, PlatformImage>.image(size: .init(width: width, height: height))
+            .pullback { buffer in
+                let fallbackWindow = vDSP.window(
+                    ofType: Float.self,
+                    usingSequence: .hanningNormalized,
+                    count: Int(buffer.frameLength),
+                    isHalfWindow: false
+                )
+                let data = buffer
+                    .spectrum(window: window ?? fallbackWindow)
+                    .filter { $0.amplitude > threshold }
+                let spectrum = SpectrumView(data: data, height: CGFloat(height))
+                return PlatformHostingView(rootView: spectrum.environment(\.colorScheme, .light))
             }
     }
 }
