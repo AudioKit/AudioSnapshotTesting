@@ -88,6 +88,57 @@ extension AVAudioPCMBuffer {
             sampleRate: Float(mono.format.sampleRate)
         )
     }
+
+    func spectrogram(fftSize: Int, hopSize: Int, width: Int, window: [Float], amplitudeScale: AmplitudeScale) -> [Float] {
+        var spectrogramData = [Float]()
+
+        let mono = mixToMono()
+        let data = mono.floatChannelData![0]
+
+        for iteration in (0..<width) {
+            let frequencyAmplitudes = fft(
+                n: fftSize,
+                signal: data.advanced(by: iteration * hopSize),
+                window: window,
+                sampleRate: Float(mono.format.sampleRate)
+            )
+            .map(\.amplitude)
+            spectrogramData.append(contentsOf: frequencyAmplitudes)
+        }
+
+        // Apply amplitude scaling
+        return applyAmplitudeScale(spectrogramData, scale: amplitudeScale)
+    }
+}
+
+/// Applies amplitude scaling to spectrogram data
+/// - Parameters:
+///   - data: Raw amplitude values from FFT
+///   - scale: The scaling method to apply
+/// - Returns: Scaled amplitude values
+private func applyAmplitudeScale(_ data: [Float], scale: AmplitudeScale) -> [Float] {
+    switch scale {
+    case .linear:
+        // Return raw values unchanged (backward compatible)
+        return data
+
+    case .logarithmic(let range):
+        // Convert to dB scale: 20 * log10(amplitude)
+        // Use a small threshold to avoid log(0)
+        let minThreshold: Float = 1e-10
+        let minDB = -range
+
+        let dbValues = data.map { amplitude -> Float in
+            let clampedAmplitude = max(amplitude, minThreshold)
+            return 20.0 * log10(clampedAmplitude)
+        }
+
+        // Normalize to 0...1 based on dB range
+        return dbValues.map { db in
+            let normalized = (db - minDB) / range
+            return max(0, min(1, normalized)) // Clamp to 0...1
+        }
+    }
 }
 
 private func fft(
@@ -193,9 +244,10 @@ private func computeAmplitudes(
     sampleRate: Float,
     n: Float
 ) -> [FrequencyAmplitude] {
+    // Return all frequency bins without filtering
+    // Filtering is applied at a higher level (e.g., via threshold parameter in spectrum())
     autospectrum
         .enumerated()
-        .filter { $0.element > 1 }
         .map { index, element in
             return FrequencyAmplitude(
                 frequency: Float(index) * sampleRate / n,

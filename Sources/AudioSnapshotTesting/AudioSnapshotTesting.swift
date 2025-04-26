@@ -4,13 +4,24 @@ import Accelerate
 
 @_exported import SnapshotTesting
 
+/// Specifies the amplitude scaling method for spectrograms.
+public enum AmplitudeScale {
+    /// Linear amplitude scale (raw FFT magnitudes normalized to 0...1)
+    case linear
+    /// Logarithmic amplitude scale in decibels with specified dynamic range
+    /// - Parameter range: The dB range from minimum to maximum (e.g., 120 means -120dB to 0dB)
+    case logarithmic(range: Float)
+}
+
 #if os(macOS)
 public typealias PlatformImage = NSImage
 typealias PlatformView = NSView
+typealias PlatformColor = NSColor
 typealias PlatformHostingView = NSHostingView
 #elseif os(iOS)
 public typealias PlatformImage = UIImage
 typealias PlatformView = UIView
+typealias PlatformColor = UIColor
 typealias PlatformHostingView = _UIHostingView
 #endif
 
@@ -90,17 +101,66 @@ public extension Snapshotting where Format == PlatformImage, Value == AVAudioPCM
     ) -> Snapshotting {
         Snapshotting<PlatformView, PlatformImage>.image(size: .init(width: width, height: height))
             .pullback { buffer in
-                let fallbackWindow = vDSP.window(
-                    ofType: Float.self,
-                    usingSequence: .hanningNormalized,
-                    count: Int(buffer.frameLength),
-                    isHalfWindow: false
-                )
+                let effectiveWindow = window ?? createHannWindow(size: Int(buffer.frameLength))
                 let data = buffer
-                    .spectrum(window: window ?? fallbackWindow)
+                    .spectrum(window: effectiveWindow)
                     .filter { $0.amplitude > threshold }
                 let spectrum = SpectrumView(data: data, height: CGFloat(height))
                 return PlatformHostingView(rootView: spectrum.environment(\.colorScheme, .light))
             }
     }
+
+    /// Generates a spectrogram of the given `AVAudioPCMBuffer`.
+    /// - Parameters:
+    ///    - hopSize: The number of audio frames between successive spectral frames.
+    ///    - frequencyCount: The number of frequency bins to include in each spectral frame.
+    ///    - window: An optional array of floats representing the window function to apply before computing the FFT. If not provided, a Hann window will be used by default.
+    ///    - amplitudeScale: The amplitude scaling method. Defaults to `.logarithmic(range: 120)` for standard 120 dB dynamic range. Use `.linear` for raw FFT magnitudes.
+    ///    - imageWidth: The width of the resulting snapshot image in pixels. Defaults to 1000.
+    @available(iOS 16, macOS 13, *)
+    static func spectrogram(
+        hopSize: Int,
+        frequencyCount: Int,
+        window: [Float]? = nil,
+        amplitudeScale: AmplitudeScale = .logarithmic(range: 120),
+        imageWidth: Int = 1000
+    ) -> Snapshotting {
+        let height = frequencyCount
+        return Snapshotting<PlatformView, PlatformImage>.image(size: .init(width: imageWidth, height: height))
+            .pullback { buffer in
+                let fftSize = frequencyCount * 2
+                let lastBucketStart = Int(buffer.frameLength) - fftSize
+
+                // Calculate number of FFT windows that fit in the buffer
+                // We need at least fftSize samples for each window, starting at position 0
+                // The last window starts at (frameLength - fftSize), and we hop by hopSize
+                // +1 accounts for the initial window at position 0
+                let width = 1 + (lastBucketStart / hopSize)
+
+                let effectiveWindow = window ?? createHannWindow(size: fftSize)
+                let data = buffer.spectrogram(fftSize: fftSize, hopSize: hopSize, width: width, window: effectiveWindow, amplitudeScale: amplitudeScale)
+
+                // Calculate bin size and max frequency based on sample rate and frequency count
+                let binSize = buffer.format.sampleRate / Double(fftSize)
+                let maxFrequency = Int(binSize * Double(frequencyCount))
+
+                // Calculate duration from buffer length and sample rate
+                let duration = Double(buffer.frameLength) / buffer.format.sampleRate
+
+                let spectrogram = SpectrogramView(data: data, width: width, height: height, maxFrequency: maxFrequency, duration: duration)
+                return PlatformHostingView(rootView: spectrogram.environment(\.colorScheme, .light))
+            }
+    }
+}
+
+/// Creates a normalized Hann window of the specified size
+/// - Parameter size: The number of samples in the window
+/// - Returns: An array of Float values representing the Hann window function
+private func createHannWindow(size: Int) -> [Float] {
+    vDSP.window(
+        ofType: Float.self,
+        usingSequence: .hanningNormalized,
+        count: size,
+        isHalfWindow: false
+    )
 }
