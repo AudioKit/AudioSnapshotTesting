@@ -20,7 +20,8 @@ public extension Snapshotting where Format == PlatformImage, Value == (AVAudioPC
     /// - Parameters:
     ///    - width: The width of the resulting image.
     ///    - height: The height of the resulting image.
-    static func waveform(width: Int, height: Int) -> Snapshotting {
+    ///    - strategy: The strategy to use when generating the waveform. Defaults to `.joinedLines`.
+    static func waveform(width: Int, height: Int, strategy: WaveformStrategy = .joinedLines) -> Snapshotting {
         Snapshotting<PlatformView, PlatformImage>.image(size: .init(width: width, height: height))
             .pullback { buffer1, buffer2 in
                 let (buckets1, max1) = buffer1.reduce(bucketCount: width)
@@ -33,13 +34,15 @@ public extension Snapshotting where Format == PlatformImage, Value == (AVAudioPC
                     buckets: data1,
                     absMax: max1,
                     height: waveformHeight,
-                    color: .red
+                    color: .red,
+                    strategy: strategy
                 )
                 let waveform2 = WaveformView(
                     buckets: data2,
                     absMax: max2,
                     height: waveformHeight,
-                    color: .green
+                    color: .green,
+                    strategy: strategy
                 )
                 let waveform = ZStack {
                     waveform1
@@ -58,7 +61,8 @@ public extension Snapshotting where Format == PlatformImage, Value == AVAudioPCM
     /// - Parameters:
     ///    - width: The width of the resulting image.
     ///    - height: The height of the resulting image.
-    static func waveform(width: Int, height: Int) -> Snapshotting {
+    ///    - strategy: The strategy to use when generating the waveform. Defaults to `.joinedLines`.
+    static func waveform(width: Int, height: Int, strategy: WaveformStrategy = .joinedLines) -> Snapshotting {
         Snapshotting<PlatformView, PlatformImage>.image(size: .init(width: width, height: height))
             .pullback { buffer in
                 let verticalPadding: CGFloat = 4
@@ -69,7 +73,8 @@ public extension Snapshotting where Format == PlatformImage, Value == AVAudioPCM
                     buckets: data,
                     absMax: max,
                     height: waveformHeight,
-                    color: .red
+                    color: .red,
+                    strategy: strategy
                 )
                 .padding(.vertical, verticalPadding)
                 .background(Color.black)
