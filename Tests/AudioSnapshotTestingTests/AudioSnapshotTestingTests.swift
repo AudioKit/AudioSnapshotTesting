@@ -29,6 +29,15 @@ func fileWaveformMetronome() async throws {
 
 @Test(.snapshots(record: false, diffTool: .ksdiff))
 @MainActor
+func stereoFileWaveform() async throws {
+    assertSnapshot(
+        of: try AVAudioPCMBuffer.read(wave: "left-right-metronome"),
+        as: .waveform(width: 4000, height: 1000, strategy: .individualLines, mono: false)
+    )
+}
+
+@Test(.snapshots(record: false, diffTool: .ksdiff))
+@MainActor
 func fileWaveformOverlay() async throws {
     let buffer1 = try AVAudioPCMBuffer.read(wave: "sine")
     let buffer2 = try AVAudioPCMBuffer.read(wave: "square")

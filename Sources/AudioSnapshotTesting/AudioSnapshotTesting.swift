@@ -21,25 +21,20 @@ public extension Snapshotting where Format == PlatformImage, Value == (AVAudioPC
     ///    - width: The width of the resulting image.
     ///    - height: The height of the resulting image.
     ///    - strategy: The strategy to use when generating the waveform. Defaults to `.joinedLines`.
-    static func waveform(width: Int, height: Int, strategy: WaveformStrategy = .joinedLines) -> Snapshotting {
+    ///    - mono: A boolean indicating whether to mix down to a mono signal before generating the waveform. Defaults to `true`.
+    static func waveform(width: Int, height: Int, strategy: WaveformStrategy = .joinedLines, mono: Bool = true) -> Snapshotting {
         Snapshotting<PlatformView, PlatformImage>.image(size: .init(width: width, height: height))
             .pullback { buffer1, buffer2 in
-                let (buckets1, max1) = buffer1.reduce(bucketCount: width)
-                let (buckets2, max2) = buffer2.reduce(bucketCount: width)
-                let data1 = buckets1.enumerated().map(Bucket.init)
-                let data2 = buckets2.enumerated().map(Bucket.init)
                 let verticalPadding: CGFloat = 4
                 let waveformHeight = CGFloat(height) - (verticalPadding * 2)
-                let waveform1 = WaveformView(
-                    buckets: data1,
-                    absMax: max1,
+                let waveform1 = MultiChannelWaveformView(
+                    data: buffer1.reduce(bucketCount: width, mono: mono),
                     height: waveformHeight,
                     color: .red,
                     strategy: strategy
                 )
-                let waveform2 = WaveformView(
-                    buckets: data2,
-                    absMax: max2,
+                let waveform2 = MultiChannelWaveformView(
+                    data: buffer2.reduce(bucketCount: width, mono: mono),
                     height: waveformHeight,
                     color: .green,
                     strategy: strategy
@@ -62,16 +57,14 @@ public extension Snapshotting where Format == PlatformImage, Value == AVAudioPCM
     ///    - width: The width of the resulting image.
     ///    - height: The height of the resulting image.
     ///    - strategy: The strategy to use when generating the waveform. Defaults to `.joinedLines`.
-    static func waveform(width: Int, height: Int, strategy: WaveformStrategy = .joinedLines) -> Snapshotting {
+    ///    - mono: A boolean indicating whether to mix down to a mono signal before generating the waveform. Defaults to `true`.
+    static func waveform(width: Int, height: Int, strategy: WaveformStrategy = .joinedLines, mono: Bool = true) -> Snapshotting {
         Snapshotting<PlatformView, PlatformImage>.image(size: .init(width: width, height: height))
             .pullback { buffer in
                 let verticalPadding: CGFloat = 4
                 let waveformHeight = CGFloat(height) - (verticalPadding * 2)
-                let (buckets, max) = buffer.reduce(bucketCount: width)
-                let data = buckets.enumerated().map(Bucket.init)
-                let waveform = WaveformView(
-                    buckets: data,
-                    absMax: max,
+                let waveform = MultiChannelWaveformView(
+                    data: buffer.reduce(bucketCount: width, mono: mono),
                     height: waveformHeight,
                     color: .red,
                     strategy: strategy

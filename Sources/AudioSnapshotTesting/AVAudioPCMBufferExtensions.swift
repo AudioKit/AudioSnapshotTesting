@@ -7,35 +7,46 @@ extension AVAudioPCMBuffer {
     /// this function reduces this by choosing absolute max sample value
     /// in a bucket of samples.
     /// Returns a pair of buckets and max bucket value
-    func reduce(bucketCount: Int) -> ([Float], Float) {
+    func reduce(bucketCount: Int, mono: Bool = true) -> [DownsampledChannelData] {
         let frameCount = Int(self.frameLength)
-        guard frameCount > 0 else { return ([], 0) }
-        let mono = mixToMono()
-        guard let mono = mono.floatChannelData else {
+        guard frameCount > 0 else { return [DownsampledChannelData(channel: 0, samples: [], max: 0)] }
+        let buffer = mono ? mixToMono() : self
+        guard let data = buffer.floatChannelData else {
             fatalError("Not a float audio format")
         }
-        let samples = Array(UnsafeBufferPointer(start: mono[0], count: frameCount))
-        let samplesPerBucket = max(1, Double(frameCount) / Double(bucketCount))
+        return (0..<Int(buffer.format.channelCount)).map {
+            process(channel: $0, data: data[$0], frameCount: frameCount, bucketCount: bucketCount)
+        }
+    }
+}
 
-        var buckets = [Float](repeating: 0, count: bucketCount)
-        var maxBucket: Float = 0
-        for i in 0..<bucketCount {
-            let bucketStart = Int(Double(i) * samplesPerBucket)
-            let bucketEnd = min(bucketStart + Int(samplesPerBucket), frameCount)
-            guard bucketStart < bucketEnd else { break }
-            let bucketSamples = samples[bucketStart..<bucketEnd]
-            let avgSample = bucketSamples.reduce(into: Float(0)) { currentMax, value in
-                if abs(value) > abs(currentMax) {
-                    currentMax = value
-                }
-            }
-            buckets[i] = avgSample
-            if abs(avgSample) > maxBucket {
-                maxBucket = abs(avgSample)
+private func process(
+    channel: Int,
+    data: UnsafeMutablePointer<Float>,
+    frameCount: Int,
+    bucketCount: Int
+) -> DownsampledChannelData {
+    let samples = Array(UnsafeBufferPointer(start: data, count: frameCount))
+    let samplesPerBucket = max(1, Double(frameCount) / Double(bucketCount))
+
+    var buckets = [Float](repeating: 0, count: bucketCount)
+    var maxBucket: Float = 0
+    for i in 0..<bucketCount {
+        let bucketStart = Int(Double(i) * samplesPerBucket)
+        let bucketEnd = min(bucketStart + Int(samplesPerBucket), frameCount)
+        guard bucketStart < bucketEnd else { break }
+        let bucketSamples = samples[bucketStart..<bucketEnd]
+        let avgSample = bucketSamples.reduce(into: Float(0)) { currentMax, value in
+            if abs(value) > abs(currentMax) {
+                currentMax = value
             }
         }
-        return (buckets, maxBucket)
+        buckets[i] = avgSample
+        if abs(avgSample) > maxBucket {
+            maxBucket = abs(avgSample)
+        }
     }
+    return DownsampledChannelData(channel: channel, samples: buckets, max: maxBucket)
 }
 
 private extension AVAudioPCMBuffer {
