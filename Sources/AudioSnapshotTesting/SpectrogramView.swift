@@ -31,7 +31,11 @@ struct SpectrogramView: View {
         self.imageWidth = width
         let cgImage = CGImage.spectrogramImage(data: data, width: width, height: height)
         let platformImage = PlatformImage.withRotated(cgImage: cgImage)
+        #if os(macOS)
         image = Image(nsImage: platformImage)
+        #else
+        image = Image(uiImage: platformImage)
+        #endif
     }
 
     var body: some View {
