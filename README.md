@@ -67,6 +67,8 @@ Snapshot audio tests are snapshot tested itself. Please find many examples in: [
 - [ ] Multi level comparison (first hash, then data, then image)
 - [ ] Use accelerate in downsampling
 - [x] Add file strategy
+- [ ] Use smaller images to not bloat the size of repo
+- [ ] Use sparklines
 
 ## Contributing
 

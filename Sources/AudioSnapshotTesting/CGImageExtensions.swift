@@ -7,11 +7,9 @@ extension CGImage {
         let rgbImageFormat = vImage_CGImageFormat(
             bitsPerComponent: 32,
             bitsPerPixel: 32 * 3,
-            colorSpace: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGBitmapInfo(
-                rawValue: kCGBitmapByteOrder32Host.rawValue |
-                CGBitmapInfo.floatComponents.rawValue |
-                CGImageAlphaInfo.none.rawValue))!
+            colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGBitmapInfo.floatComponents
+        )!
 
         /// RGB vImage buffer that contains a vertical representation of the audio spectrogram.
         let redBuffer = vImage.PixelBuffer<vImage.PlanarF>(width: height, height: width)
@@ -42,29 +40,29 @@ extension CGImage {
     }
 }
 
+// Lookup table resolution: 32 entries provides good color accuracy while keeping memory usage low
+// Higher values (64, 128) would provide smoother gradients but increase memory and initialization time
+// Lower values (16, 8) would be faster but produce visible banding in spectrograms
+let entriesPerChannel = UInt8(32)
+
+
 /// Returns the RGB values from a blue -> red -> green color map for a specified value.
 ///
 /// Values near zero return dark blue, `0.5` returns red, and `1.0` returns full-brightness green.
 @available(macOS 13, iOS 16, *)
 nonisolated(unsafe) var multidimensionalLookupTable: vImage.MultidimensionalLookupTable = {
-    // Lookup table resolution: 32 entries provides good color accuracy while keeping memory usage low
-    // Higher values (64, 128) would provide smoother gradients but increase memory and initialization time
-    // Lower values (16, 8) would be faster but produce visible banding in spectrograms
-    let entriesPerChannel = UInt8(32)
     let srcChannelCount = 1
     let destChannelCount = 3
 
     let lookupTableElementCount = Int(pow(Float(entriesPerChannel), Float(srcChannelCount))) * Int(destChannelCount)
 
-    let tableData = [UInt16](unsafeUninitializedCapacity: lookupTableElementCount) {
-        buffer,
-        count in
+    let tableData = [UInt16](unsafeUninitializedCapacity: lookupTableElementCount) { buffer, count in
         /// Supply the samples in the range `0...65535`. The transform function
         /// interpolates these to the range `0...1`.
         let multiplier = CGFloat(UInt16.max)
         var bufferIndex = 0
 
-        for gray in ( 0 ..< entriesPerChannel) {
+        for gray in 0 ..< entriesPerChannel {
             /// Create normalized red, green, and blue values in the range `0...1`.
             let normalizedValue = CGFloat(gray) / CGFloat(entriesPerChannel - 1)
 
@@ -85,11 +83,11 @@ nonisolated(unsafe) var multidimensionalLookupTable: vImage.MultidimensionalLook
 
             color.getRed(&r, green: &g, blue: &b, alpha: nil)
 
-            buffer[ bufferIndex ] = UInt16(g * multiplier)
+            buffer[bufferIndex] = UInt16(g * multiplier)
             bufferIndex += 1
-            buffer[ bufferIndex ] = UInt16(r * multiplier)
+            buffer[bufferIndex] = UInt16(r * multiplier)
             bufferIndex += 1
-            buffer[ bufferIndex ] = UInt16(b * multiplier)
+            buffer[bufferIndex] = UInt16(b * multiplier)
             bufferIndex += 1
         }
         count = lookupTableElementCount

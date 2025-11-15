@@ -39,6 +39,10 @@ struct SpectrogramView: View {
     }
 
     var body: some View {
+        image
+            .resizable()
+            .padding(.vertical, SpectrogramLayout.verticalPadding)
+        /*
         VStack(spacing: 0) {
             HStack(spacing: SpectrogramLayout.labelSpacing) {
                 FrequencyAxisView(maxFrequency: maxFrequency)
@@ -53,6 +57,7 @@ struct SpectrogramView: View {
                     .padding(.horizontal, SpectrogramLayout.horizontalPadding)
             }
         }
+         */
     }
 }
 
@@ -123,7 +128,7 @@ private struct FrequencyLabel: View {
 
     var body: some View {
         Text(Self.frequencyFormatter.string(from: NSNumber(value: frequency)) ?? "\(frequency)")
-            .font(.caption)
+            .font(.system(size: 10, weight: .regular, design: .monospaced))
             .foregroundColor(.secondary)
             .frame(height: SpectrogramLayout.frequencyLabelHeight)
     }
@@ -183,7 +188,7 @@ private struct TimeLabel: View {
 
     var body: some View {
         Text(formatTime(time, totalDuration: duration))
-            .font(.caption)
+            .font(.system(size: 10, weight: .regular, design: .monospaced))
             .foregroundColor(.secondary)
     }
 

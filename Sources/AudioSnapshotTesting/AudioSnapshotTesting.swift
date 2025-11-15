@@ -72,8 +72,9 @@ public extension Snapshotting where Format == PlatformImage, Value == (AVAudioPC
     ///    - height: The height of the resulting image.
     ///    - strategy: The strategy to use when generating the waveform. Defaults to `.joinedLines`.
     ///    - mono: A boolean indicating whether to mix down to a mono signal before generating the waveform. Defaults to `true`.
+    @available(macOS 13.0, iOS 16.0, *)
     static func waveform(width: Int, height: Int, strategy: WaveformStrategy = .joinedLines, mono: Bool = true) -> Snapshotting {
-        Snapshotting<PlatformView, PlatformImage>.image(size: .init(width: width, height: height))
+        SimplySnapshotting<PlatformImage>.image()
             .pullback { buffer1, buffer2 in
                 let verticalPadding: CGFloat = 4
                 let waveformHeight = CGFloat(height) - (verticalPadding * 2)
@@ -95,7 +96,8 @@ public extension Snapshotting where Format == PlatformImage, Value == (AVAudioPC
                 }
                 .padding(.vertical, verticalPadding)
                 .background(Color.black)
-                return PlatformHostingView(rootView: waveform.environment(\.colorScheme, .light))
+
+                return renderViewToImage(waveform, width: width, height: height)
             }
     }
 }
@@ -108,8 +110,14 @@ public extension Snapshotting where Format == PlatformImage, Value == AVAudioPCM
     ///    - height: The height of the resulting image.
     ///    - strategy: The strategy to use when generating the waveform. Defaults to `.joinedLines`.
     ///    - mono: A boolean indicating whether to mix down to a mono signal before generating the waveform. Defaults to `true`.
-    static func waveform(width: Int, height: Int, strategy: WaveformStrategy = .joinedLines, mono: Bool = true) -> Snapshotting {
-        Snapshotting<PlatformView, PlatformImage>.image(size: .init(width: width, height: height))
+    @available(macOS 13.0, iOS 16.0, *)
+    static func waveform(
+        width: Int,
+        height: Int,
+        strategy: WaveformStrategy = .joinedLines,
+        mono: Bool = true
+    ) -> Snapshotting {
+        SimplySnapshotting<PlatformImage>.image()
             .pullback { buffer in
                 let verticalPadding: CGFloat = 4
                 let waveformHeight = CGFloat(height) - (verticalPadding * 2)
@@ -121,7 +129,8 @@ public extension Snapshotting where Format == PlatformImage, Value == AVAudioPCM
                 )
                 .padding(.vertical, verticalPadding)
                 .background(Color.black)
-                return PlatformHostingView(rootView: waveform.environment(\.colorScheme, .light))
+
+                return renderViewToImage(waveform, width: width, height: height)
             }
     }
 
@@ -138,14 +147,14 @@ public extension Snapshotting where Format == PlatformImage, Value == AVAudioPCM
         window: [Float]? = nil,
         threshold: Float = 0.005
     ) -> Snapshotting {
-        Snapshotting<PlatformView, PlatformImage>.image(size: .init(width: width, height: height))
+        SimplySnapshotting<PlatformImage>.image()
             .pullback { buffer in
                 let effectiveWindow = window ?? createHannWindow(size: Int(buffer.frameLength))
                 let data = buffer
                     .spectrum(window: effectiveWindow)
                     .filter { $0.amplitude > threshold }
                 let spectrum = SpectrumView(data: data, height: CGFloat(height))
-                return PlatformHostingView(rootView: spectrum.environment(\.colorScheme, .light))
+                return renderViewToImage(spectrum, width: width, height: height)
             }
     }
 
@@ -165,7 +174,7 @@ public extension Snapshotting where Format == PlatformImage, Value == AVAudioPCM
         imageWidth: Int = 1000
     ) -> Snapshotting {
         let height = frequencyCount
-        return Snapshotting<PlatformView, PlatformImage>.image(size: .init(width: imageWidth, height: height))
+        return SimplySnapshotting<PlatformImage>.image()
             .pullback { buffer in
                 let fftSize = frequencyCount * 2
                 let lastBucketStart = Int(buffer.frameLength) - fftSize
@@ -187,9 +196,30 @@ public extension Snapshotting where Format == PlatformImage, Value == AVAudioPCM
                 let duration = Double(buffer.frameLength) / buffer.format.sampleRate
 
                 let spectrogram = SpectrogramView(data: data, width: width, height: height, maxFrequency: maxFrequency, duration: duration)
-                return PlatformHostingView(rootView: spectrogram.environment(\.colorScheme, .light))
+                return renderViewToImage(spectrogram, width: imageWidth, height: height)
             }
     }
+}
+
+/// Renders a SwiftUI view to a platform image using ImageRenderer
+/// - Parameters:
+///   - view: The SwiftUI view to render
+///   - width: The width of the resulting image
+///   - height: The height of the resulting image
+/// - Returns: A platform-specific image (NSImage on macOS, UIImage on iOS)
+@available(iOS 16.0, macOS 13.0, *)
+@MainActor
+private func renderViewToImage<Content: View>(_ view: Content, width: Int, height: Int) -> PlatformImage {
+    let renderer = ImageRenderer(
+        content: view.environment(\.colorScheme, .light)
+    )
+    renderer.proposedSize = .init(width: CGFloat(width), height: CGFloat(height))
+    renderer.scale = 2
+    #if os(iOS)
+    return renderer.uiImage!
+    #else
+    return renderer.nsImage!
+    #endif
 }
 
 /// Creates a normalized Hann window of the specified size

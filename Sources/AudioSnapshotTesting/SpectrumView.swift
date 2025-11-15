@@ -17,21 +17,31 @@ struct SpectrumView: View {
         .chartYAxis {
             AxisMarks(position: .leading) { _ in
                 AxisValueLabel()
+                    .font(.system(size: 10, weight: .regular, design: .monospaced))
                     .foregroundStyle(.white)
                 AxisGridLine()
                     .foregroundStyle(.white.opacity(0.3))
             }
         }
-        .chartYAxisLabel(position: .leading) { Text("Amplitude").foregroundStyle(.white) }
+        .chartYAxisLabel(position: .leading) { 
+            Text("Amplitude")
+                .font(.system(size: 12, weight: .regular, design: .monospaced))
+                .foregroundStyle(.white) 
+        }
         .chartXAxis {
             AxisMarks(preset: .aligned, values: xAxisValues) { _ in
                 AxisValueLabel()
+                    .font(.system(size: 10, weight: .regular, design: .monospaced))
                     .foregroundStyle(.white)
                 AxisGridLine()
                     .foregroundStyle(.white.opacity(0.3))
             }
         }
-        .chartXAxisLabel(position: .bottom) { Text("Frequency (Hz)").foregroundStyle(.white) }
+        .chartXAxisLabel(position: .bottom) { 
+            Text("Frequency (Hz)")
+                .font(.system(size: 12, weight: .regular, design: .monospaced))
+                .foregroundStyle(.white) 
+        }
         .padding(16)
         .frame(height: height)
         .background(Color.black)

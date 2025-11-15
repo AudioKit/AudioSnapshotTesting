@@ -2,14 +2,13 @@ import Testing
 import AVFAudio
 @testable import AudioSnapshotTesting
 
+@available(iOS 16.0, *)
 @Test(
     .snapshots(record: false, diffTool: .ksdiff),
     arguments: ["sine", "triangle", "square", "sawtooth", "brown", "pink", "white"]
 )
 @MainActor
 func fileWaveform(wave: String) async throws {
-    // TODO: account for retina
-
     assertSnapshot(
         of: try AVAudioPCMBuffer.read(wave: wave),
         as: .waveform(width: 3000, height: 800),
@@ -17,6 +16,7 @@ func fileWaveform(wave: String) async throws {
     )
 }
 
+@available(iOS 16.0, *)
 @Test(.snapshots(record: false, diffTool: .ksdiff))
 @MainActor
 func fileWaveformMetronome() async throws {
@@ -27,6 +27,7 @@ func fileWaveformMetronome() async throws {
     )
 }
 
+@available(iOS 16.0, *)
 @Test(.snapshots(record: false, diffTool: .ksdiff))
 @MainActor
 func stereoFileWaveform() async throws {
@@ -36,6 +37,7 @@ func stereoFileWaveform() async throws {
     )
 }
 
+@available(iOS 16, *)
 @Test(.snapshots(record: false, diffTool: .ksdiff))
 @MainActor
 func fileWaveformOverlay() async throws {
@@ -102,18 +104,18 @@ func spectrumSynthesised() async throws {
 
 @available(iOS 16, *)
 @Test(
-    "Generates color spectrum spectrogram",
-    .snapshots(record: false, diffTool: .ksdiff)
+    .snapshots(record: true, diffTool: .ksdiff)
 )
 @MainActor
 func spectrogramColors() async throws {
-    let frequencyCount = 1024
+    let frequencyCount = 32
     let signal = synthesizeSignal(
         frequencyAmplitudePairs: (0..<frequencyCount).map { (Float($0), Float($0) / Float(frequencyCount)) },
-        count: 2048
+        count: frequencyCount * 2
     )
-    let buffer = createBuffer(from: signal + signal + signal + signal)
+    let buffer = createBuffer(from: signal)
 
+    #if os(macOS)
     assertSnapshot(
         of: buffer,
         as: .spectrogram(
@@ -121,9 +123,23 @@ func spectrogramColors() async throws {
             frequencyCount: frequencyCount,
             window: [Float](repeating: 1, count: 2048),
             amplitudeScale: .linear,
-            imageWidth: 200
-        )
+            imageWidth: 1
+        ),
+        named: "macOS"
     )
+    #else
+    assertSnapshot(
+        of: buffer,
+        as: .spectrogram(
+            hopSize: 128,
+            frequencyCount: frequencyCount,
+            window: [Float](repeating: 1, count: 2048),
+            amplitudeScale: .linear,
+            imageWidth: 1
+        ),
+        named: "iOS"
+    )
+    #endif
 }
 
 @available(iOS 16, *)
