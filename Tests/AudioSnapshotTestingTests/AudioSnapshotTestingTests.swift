@@ -3,109 +3,103 @@ import AVFAudio
 @testable import AudioSnapshotTesting
 
 @Test(
-    .snapshots(record: false, diffTool: .ksdiff),
+    .audioSnapshot(record: false, strategy: .waveform(width: 3000, height: 800)),
     arguments: ["sine", "triangle", "square", "sawtooth", "brown", "pink", "white"]
 )
-@MainActor
 func fileWaveform(wave: String) async throws {
-    // TODO: account for retina
-
-    assertSnapshot(
+    await assertAudioSnapshot(
         of: try AVAudioPCMBuffer.read(wave: wave),
-        as: .waveform(width: 3000, height: 800),
-        named: wave
+        named: "fileWaveform.\(wave)"
     )
 }
 
-@Test(.snapshots(record: false, diffTool: .ksdiff))
-@MainActor
+@Test(
+    .audioSnapshot(record: false, strategy: .waveform(width: 800, height: 400, strategy: .individualLines))
+)
 func fileWaveformMetronome() async throws {
-    assertSnapshot(
+    await assertAudioSnapshot(
         of: try AVAudioPCMBuffer.read(wave: "metronome"),
-        as: .waveform(width: 800, height: 400, strategy: .individualLines),
-        named: "metronome"
+        named: "fileWaveformMetronome.metronome"
     )
 }
 
-@Test(.snapshots(record: false, diffTool: .ksdiff))
-@MainActor
+@Test(
+    .audioSnapshot(record: false, strategy: .waveform(width: 4000, height: 1000, strategy: .individualLines, mono: false))
+)
 func stereoFileWaveform() async throws {
-    assertSnapshot(
+    await assertAudioSnapshot(
         of: try AVAudioPCMBuffer.read(wave: "left-right-metronome"),
-        as: .waveform(width: 4000, height: 1000, strategy: .individualLines, mono: false)
+        named: "stereoFileWaveform"
     )
 }
 
-@Test(.snapshots(record: false, diffTool: .ksdiff))
-@MainActor
+@Test(
+    .audioSnapshot(record: false, strategy: .waveform(width: 4000, height: 1000))
+)
 func fileWaveformOverlay() async throws {
     let buffer1 = try AVAudioPCMBuffer.read(wave: "sine")
     let buffer2 = try AVAudioPCMBuffer.read(wave: "square")
 
-    assertSnapshot(
-        of: (buffer1, buffer2),
-        as: .waveform(width: 4000, height: 1000),
-        named: "square-over-sine"
+    await assertAudioSnapshot(
+        of: [buffer1, buffer2],
+        named: "fileWaveformOverlay.square-over-sine"
     )
 }
 
-@available(iOS 16, *)
+@available(iOS 16, macOS 13, *)
 @Test(
-    .snapshots(record: false, diffTool: .ksdiff),
+    .audioSnapshot(record: false),
     arguments: ["1hz@32768", "1hz2hz@32768", "2hz@32768"]
 )
-@MainActor
 func perfectSpectrum(wave: String) async throws {
     let buffer = try AVAudioPCMBuffer.read(wave: wave)
-    assertSnapshot(
-        of: buffer,
-        as: .spectrum(
+    // Override with custom window for perfect spectrum analysis
+    await AudioSnapshotConfiguration.$current.withValue(
+        AudioSnapshotTrait(record: false, strategy: .spectrum(
             width: 500,
             height: 200,
             window: .init(repeating: 1, count: Int(buffer.frameLength))
-        ),
-        named: wave
-    )
+        ))
+    ) {
+        await assertAudioSnapshot(of: buffer, named: "perfectSpectrum.\(wave)")
+    }
 }
 
-@available(iOS 16, *)
+@available(iOS 16, macOS 13, *)
 @Test(
-    .snapshots(record: false, diffTool: .ksdiff),
+    .audioSnapshot(record: false, strategy: .spectrum(width: 1500, height: 400)),
     arguments: ["1hz@44100", "white", "brown", "pink", "square", "triangle", "sawtooth"]
 )
-@MainActor
 func windowedSpectrum(wave: String) async throws {
     let buffer = try AVAudioPCMBuffer.read(wave: wave)
-    assertSnapshot(
+    await assertAudioSnapshot(
         of: buffer,
-        as: .spectrum(width: 1500, height: 400),
-        named: wave
+        named: "windowedSpectrum.\(wave)"
     )
 }
 
-@available(iOS 16, *)
+@available(iOS 16, macOS 13, *)
 @Test(
-    .snapshots(record: false, diffTool: .ksdiff)
+    .audioSnapshot(record: false, strategy: .spectrum(width: 1500, height: 400, window: .init(repeating: 1, count: 32768)))
 )
-@MainActor
 func spectrumSynthesised() async throws {
-    // (0..<1024).map { (Float($0), Float($0) / Float(1024)) }
     let signal = synthesizeSignal(frequencyAmplitudePairs: (0..<1024).map { (Float($0), Float($0) / Float(1024)) }, count: 32768)
     let buffer = createBuffer(from: signal)
 
-    assertSnapshot(
+    await assertAudioSnapshot(
         of: buffer,
-        as: .spectrum(width: 1500, height: 400, window: .init(repeating: 1, count: 32768)),
-        named: "synthesized"
+        named: "spectrumSynthesised.synthesized"
     )
 }
 
-@available(iOS 16, *)
+@available(iOS 16, macOS 13, *)
 @Test(
     "Generates color spectrum spectrogram",
-    .snapshots(record: false, diffTool: .ksdiff)
+    .audioSnapshot(
+        record: false,
+        strategy: .spectrogram(hopSize: 128, frequencyCount: 1024, window: [Float](repeating: 1, count: 2048), amplitudeScale: .linear, imageWidth: 200)
+    )
 )
-@MainActor
 func spectrogramColors() async throws {
     let frequencyCount = 1024
     let signal = synthesizeSignal(
@@ -114,21 +108,12 @@ func spectrogramColors() async throws {
     )
     let buffer = createBuffer(from: signal + signal + signal + signal)
 
-    assertSnapshot(
-        of: buffer,
-        as: .spectrogram(
-            hopSize: 128,
-            frequencyCount: frequencyCount,
-            window: [Float](repeating: 1, count: 2048),
-            amplitudeScale: .linear,
-            imageWidth: 200
-        )
-    )
+    await assertAudioSnapshot(of: buffer, named: "spectrogramColors")
 }
 
-@available(iOS 16, *)
+@available(iOS 16, macOS 13, *)
 @Test(
-    .snapshots(record: false, diffTool: .ksdiff),
+    .audioSnapshot(record: false, strategy: .spectrogram(hopSize: 4096, frequencyCount: 2048)),
     arguments: [
         "500hz",
         "2000hz",
@@ -144,16 +129,40 @@ func spectrogramColors() async throws {
         "spring"
     ]
 )
-@MainActor
 func spectrogramHop256(wave: String) async throws {
     let buffer = try AVAudioPCMBuffer.read(wave: wave)
-    let frequencyCount = 2048
-
-    assertSnapshot(
+    await assertAudioSnapshot(
         of: buffer,
-        as: .spectrogram(hopSize: 4096, frequencyCount: frequencyCount),
-        named: wave
+        named: "spectrogramHop256.\(wave)"
     )
+}
+
+@Test(
+    "Audio snapshot of synthesized signal",
+    .audioSnapshot(record: false, strategy: .waveform(width: 1000, height: 300))
+)
+func audioSnapshotSynthesized() async throws {
+    let signal = synthesizeSignal(
+        frequencyAmplitudePairs: [(440, 0.5), (880, 0.3)],
+        count: 4410
+    )
+    let buffer = createBuffer(from: signal)
+
+    await assertAudioSnapshot(
+        of: buffer,
+        named: "audioSnapshotSynthesized.440-880hz"
+    )
+}
+
+private func createBuffer(from samples: [Float]) -> AVAudioPCMBuffer {
+    let format = AVAudioFormat(standardFormatWithSampleRate: 32768, channels: 1)!
+    let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count))!
+    let channelData = buffer.floatChannelData![0]
+    samples.enumerated().forEach { index, sample in
+        channelData[index] = sample
+    }
+    buffer.frameLength = AVAudioFrameCount(samples.count)
+    return buffer
 }
 
 private extension AVAudioPCMBuffer {
@@ -168,7 +177,6 @@ private extension AVAudioPCMBuffer {
 }
 
 /// Synthesize a signal composed of multiple sine waves given frequency-amplitude pairs.
-/// Useful for generating test signals with known spectral content.
 private func synthesizeSignal(
     frequencyAmplitudePairs: [(f: Float, a: Float)],
     count: Int
@@ -182,30 +190,4 @@ private func synthesizeSignal(
     }
 
     return signal
-}
-
-@Test("Audio snapshot of synthesized signal", .snapshots(record: false))
-func audioSnapshotSynthesized() async throws {
-    let signal = synthesizeSignal(
-        frequencyAmplitudePairs: [(440, 0.5), (880, 0.3)],
-        count: 4410
-    )
-    let buffer = createBuffer(from: signal)
-
-    assertSnapshot(
-        of: buffer,
-        as: .audio(),
-        named: "440-880hz"
-    )
-}
-
-private func createBuffer(from samples: [Float]) -> AVAudioPCMBuffer {
-    let format = AVAudioFormat(standardFormatWithSampleRate: 32768, channels: 1)!
-    let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count))!
-    let channelData = buffer.floatChannelData![0]
-    samples.enumerated().forEach { index, sample in
-        channelData[index] = sample
-    }
-    buffer.frameLength = AVAudioFrameCount(samples.count)
-    return buffer
 }
