@@ -46,7 +46,7 @@ extension CGImage {
 ///
 /// Values near zero return dark blue, `0.5` returns red, and `1.0` returns full-brightness green.
 @available(macOS 13, iOS 16, *)
-nonisolated(unsafe) var multidimensionalLookupTable: vImage.MultidimensionalLookupTable = {
+private nonisolated(unsafe) var multidimensionalLookupTable: vImage.MultidimensionalLookupTable = {
     // Lookup table resolution: 32 entries provides good color accuracy while keeping memory usage low
     // Higher values (64, 128) would provide smoother gradients but increase memory and initialization time
     // Lower values (16, 8) would be faster but produce visible banding in spectrograms

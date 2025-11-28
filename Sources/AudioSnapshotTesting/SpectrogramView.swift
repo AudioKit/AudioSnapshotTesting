@@ -178,12 +178,15 @@ private struct TimeLabel: View {
     let duration: Double
 
     var body: some View {
-        Text(formatTime(time, totalDuration: duration))
+        Text(String.formatTime(time, totalDuration: duration))
             .font(.caption)
             .foregroundColor(.secondary)
     }
+}
 
-    private func formatTime(_ time: Double, totalDuration: Double) -> String {
+@available(iOS 16, macOS 13, *)
+private extension String {
+    static func formatTime(_ time: Double, totalDuration: Double) -> String {
         if totalDuration < 1.0 {
             // Show milliseconds for very short durations
             return String(format: "%.0f", time * 1000)
