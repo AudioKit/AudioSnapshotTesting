@@ -1,4 +1,4 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.2
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
@@ -12,15 +12,9 @@ let package = Package(
             targets: ["AudioSnapshotTesting"]
         )
     ],
-    dependencies: [
-        .package(url: "https://github.com/pointfreeco/swift-snapshot-testing", from: "1.17.6")
-    ],
     targets: [
         .target(
-            name: "AudioSnapshotTesting",
-            dependencies: [
-                .product(name: "SnapshotTesting", package: "swift-snapshot-testing")
-            ]
+            name: "AudioSnapshotTesting"
         ),
         .testTarget(
             name: "AudioSnapshotTestingTests",
