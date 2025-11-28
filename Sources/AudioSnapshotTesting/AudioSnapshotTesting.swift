@@ -25,6 +25,45 @@ typealias PlatformColor = UIColor
 typealias PlatformHostingView = _UIHostingView
 #endif
 
+/// Generates a audio file snapshot of the given `AVAudioPCMBuffer.
+extension Snapshotting where Value == AVAudioPCMBuffer, Format == Data {
+    public static func audio() -> Snapshotting<AVAudioPCMBuffer, Data> {
+        return Snapshotting<AVAudioPCMBuffer, Data>(
+            pathExtension: "wav",
+            diffing: Diffing(
+                toData: { $0 },
+                fromData: { $0 },
+                diff: { old, new in
+                    old == new ? nil : ("Audio buffers differ", [])
+                }
+            ),
+            asyncSnapshot: { buffer in
+                Async<Data> { callback in
+                    let tempURL = URL(fileURLWithPath: NSTemporaryDirectory())
+                        .appendingPathComponent(UUID().uuidString)
+                        .appendingPathExtension("wav")
+
+                    do {
+                        let file = try AVAudioFile(forWriting: tempURL, settings: buffer.format.settings)
+                        try file.write(from: buffer)
+                        if #available(iOS 18.0, macOS 15, *) {
+                            file.close()
+                        }
+                        defer {
+                            try? FileManager.default.removeItem(at: tempURL)
+                        }
+
+                        let data = try Data(contentsOf: tempURL)
+                        callback(data)
+                    } catch {
+                        fatalError("Failed to create audio snapshot: \(error)")
+                    }
+                }
+            }
+        )
+    }
+}
+
 @MainActor
 public extension Snapshotting where Format == PlatformImage, Value == (AVAudioPCMBuffer, AVAudioPCMBuffer) {
     /// Generates a overlayed waveform snapshot of the given tuple of `AVAudioPCMBuffer`s.

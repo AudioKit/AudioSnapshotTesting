@@ -184,6 +184,21 @@ private func synthesizeSignal(
     return signal
 }
 
+@Test("Audio snapshot of synthesized signal", .snapshots(record: false))
+func audioSnapshotSynthesized() async throws {
+    let signal = synthesizeSignal(
+        frequencyAmplitudePairs: [(440, 0.5), (880, 0.3)],
+        count: 4410
+    )
+    let buffer = createBuffer(from: signal)
+
+    assertSnapshot(
+        of: buffer,
+        as: .audio(),
+        named: "440-880hz"
+    )
+}
+
 private func createBuffer(from samples: [Float]) -> AVAudioPCMBuffer {
     let format = AVAudioFormat(standardFormatWithSampleRate: 32768, channels: 1)!
     let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count))!

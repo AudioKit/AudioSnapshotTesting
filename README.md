@@ -66,7 +66,7 @@ Snapshot audio tests are snapshot tested itself. Please find many examples in: [
 - [x] Add a link to swift snapshot testing
 - [ ] Multi level comparison (first hash, then data, then image)
 - [ ] Use accelerate in downsampling
-- [ ] Add file strategy
+- [x] Add file strategy
 
 ## Contributing
 
