@@ -49,6 +49,7 @@ func fileWaveformOverlay() async throws {
     )
 }
 
+@available(iOS 16, *)
 @Test(
     .snapshots(record: false, diffTool: .ksdiff),
     arguments: ["1hz@32768", "1hz2hz@32768", "2hz@32768"]
@@ -67,6 +68,7 @@ func perfectSpectrum(wave: String) async throws {
     )
 }
 
+@available(iOS 16, *)
 @Test(
     .snapshots(record: false, diffTool: .ksdiff),
     arguments: ["1hz@44100", "white", "brown", "pink", "square", "triangle", "sawtooth"]
@@ -81,6 +83,79 @@ func windowedSpectrum(wave: String) async throws {
     )
 }
 
+@available(iOS 16, *)
+@Test(
+    .snapshots(record: false, diffTool: .ksdiff)
+)
+@MainActor
+func spectrumSynthesised() async throws {
+    // (0..<1024).map { (Float($0), Float($0) / Float(1024)) }
+    let signal = synthesizeSignal(frequencyAmplitudePairs: (0..<1024).map { (Float($0), Float($0) / Float(1024)) }, count: 32768)
+    let buffer = createBuffer(from: signal)
+
+    assertSnapshot(
+        of: buffer,
+        as: .spectrum(width: 1500, height: 400, window: .init(repeating: 1, count: 32768)),
+        named: "synthesized"
+    )
+}
+
+@available(iOS 16, *)
+@Test(
+    "Generates color spectrum spectrogram",
+    .snapshots(record: false, diffTool: .ksdiff)
+)
+@MainActor
+func spectrogramColors() async throws {
+    let frequencyCount = 1024
+    let signal = synthesizeSignal(
+        frequencyAmplitudePairs: (0..<frequencyCount).map { (Float($0), Float($0) / Float(frequencyCount)) },
+        count: 2048
+    )
+    let buffer = createBuffer(from: signal + signal + signal + signal)
+
+    assertSnapshot(
+        of: buffer,
+        as: .spectrogram(
+            hopSize: 128,
+            frequencyCount: frequencyCount,
+            window: [Float](repeating: 1, count: 2048),
+            amplitudeScale: .linear,
+            imageWidth: 200
+        )
+    )
+}
+
+@available(iOS 16, *)
+@Test(
+    .snapshots(record: false, diffTool: .ksdiff),
+    arguments: [
+        "500hz",
+        "2000hz",
+        "5000hz",
+        "15000hz",
+        "20000hz",
+        "chirp",
+        "440-880-1320hz",
+        "beating",
+        "fade-in-out",
+        "ultra-high-tones",
+        "high-sweep",
+        "spring"
+    ]
+)
+@MainActor
+func spectrogramHop256(wave: String) async throws {
+    let buffer = try AVAudioPCMBuffer.read(wave: wave)
+    let frequencyCount = 2048
+
+    assertSnapshot(
+        of: buffer,
+        as: .spectrogram(hopSize: 4096, frequencyCount: frequencyCount),
+        named: wave
+    )
+}
+
 private extension AVAudioPCMBuffer {
     static func read(wave: String) throws -> AVAudioPCMBuffer {
         let file = try AVAudioFile(
@@ -90,4 +165,32 @@ private extension AVAudioPCMBuffer {
         try file.read(into: buffer)
         return buffer
     }
+}
+
+/// Synthesize a signal composed of multiple sine waves given frequency-amplitude pairs.
+/// Useful for generating test signals with known spectral content.
+private func synthesizeSignal(
+    frequencyAmplitudePairs: [(f: Float, a: Float)],
+    count: Int
+) -> [Float] {
+    let tau: Float = .pi * 2
+    let signal: [Float] = (0 ..< count).map { index in
+        frequencyAmplitudePairs.reduce(0) { accumulator, frequenciesAmplitudePair in
+            let normalizedIndex = Float(index) / Float(count)
+            return accumulator + sin(normalizedIndex * frequenciesAmplitudePair.f * tau) * frequenciesAmplitudePair.a
+        }
+    }
+
+    return signal
+}
+
+private func createBuffer(from samples: [Float]) -> AVAudioPCMBuffer {
+    let format = AVAudioFormat(standardFormatWithSampleRate: 32768, channels: 1)!
+    let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count))!
+    let channelData = buffer.floatChannelData![0]
+    samples.enumerated().forEach { index, sample in
+        channelData[index] = sample
+    }
+    buffer.frameLength = AVAudioFrameCount(samples.count)
+    return buffer
 }

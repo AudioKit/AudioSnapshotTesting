@@ -49,17 +49,24 @@ class MyAudioTests: XCTestCase {
 }
 ```
 
+Snapshot audio tests are snapshot tested itself. Please find many examples in: [AudioSnapshotTestingTests.swift](Tests/AudioSnapshotTestingTests/AudioSnapshotTestingTests.swift)
+
 ### Features
 
 - [x] `AVAudioPCMBuffer` waveform snapshots
 - [x] `AVAudioPCMBuffer` overlayed waveform snapshots
-- [ ] Spectrogram
+- [x] Spectrogram
 - [x] Spectra
 - [x] Different waveform rendering strategies
-- [ ] Test against other reference implementations and with known audio files
+- [x] Test against other reference implementations and with known audio files
 - [ ] Documentation
 - [ ] Mention JUCE
 - [ ] Link blog post and talk
+- [ ] review stashes
+- [x] Add a link to swift snapshot testing
+- [ ] Multi level comparison (first hash, then data, then image)
+- [ ] Use accelerate in downsampling
+- [ ] Add file strategy
 
 ## Contributing
 
