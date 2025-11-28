@@ -1,0 +1,32 @@
+name: Run Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: macos-26
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: List available simulators
+      run: xcrun simctl list devices available
+    
+    - name: Run tests
+      run: |
+        xcodebuild test \
+          -scheme AudioSnapshotTesting \
+          -destination 'platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=latest' \
+          -resultBundlePath TestResults.xcresult
+      continue-on-error: true
+
+    - name: Upload test results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: test-results
+        path: TestResults.xcresult
+        retention-days: 30
