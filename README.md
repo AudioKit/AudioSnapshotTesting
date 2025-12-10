@@ -1,20 +1,18 @@
 # AudioSnapshotTesting
 
-A Swift package for [SnapshotTesting](https://github.com/pointfreeco/swift-snapshot-testing) audio buffers in your iOS/macOS apps.
+A lightweight Swift package for snapshot testing audio buffers in your iOS/macOS apps with visual representations.
 
-<!--
-    This is the status area for the project.
-    Add project badges (if needed) to this part of the file.
--->
+[![Tests](https://github.com/infinum/AudioSnapshotTesting/actions/workflows/tests.yml/badge.svg)](https://github.com/infinum/AudioSnapshotTesting/actions/workflows/tests.yml)
 
 ## Description
 
-AudioSnapshotTesting provides snapshot strategies for testing audio-related functionality through visual snapshots. This makes it easier to verify audio processing and manipulation in a visual, deterministic way.
+AudioSnapshotTesting is a standalone snapshot testing library (no external dependencies) that works with Swift Testing framework. It provides strategies for waveform, spectrum, and spectrogram visualization, making it easy to verify audio processing and manipulation through deterministic snapshot comparisons. Snapshots are stored as lossless ALAC-encoded audio files with optional PNG visualizations for failure analysis.
 
 ## Table of contents
 
 * [Getting started](#getting-started)
 * [Usage](#usage)
+* [Audio framework integration](#audio-framework-integration)
 * [Contributing](#contributing)
 * [License](#license)
 * [Credits](#credits)
@@ -36,37 +34,95 @@ dependencies: [
 
 ```swift
 import AudioSnapshotTesting
-import XCTest
+import Testing
 
-class MyAudioTests: XCTestCase {
-    func testAudioProcessing() {
-        let buffer = // your AVAudioPCMBuffer        
-        assertSnapshot(
-            of: buffer,
-            as: .waveform(width: 3000, height: 800)
-        )    
-    }
+@Test
+func testAudioProcessing() async {
+    let buffer = // your AVAudioPCMBuffer
+    await assertAudioSnapshot(of: buffer, named: "my-audio")
 }
 ```
 
-Snapshot audio tests are snapshot tested itself. Please find many examples in: [AudioSnapshotTestingTests.swift](Tests/AudioSnapshotTestingTests/AudioSnapshotTestingTests.swift)
+### With Visualization Strategy
+
+```swift
+@Test(.audioSnapshot(strategy: .waveform(width: 3000, height: 800)))
+func testWithVisualization() async {
+    let buffer = // your AVAudioPCMBuffer
+    await assertAudioSnapshot(of: buffer, named: "waveform")
+}
+```
+
+### Recording Mode
+
+```swift
+@Test(.audioSnapshot(record: true))
+func testRecording() async {
+    let buffer = // your AVAudioPCMBuffer
+    await assertAudioSnapshot(of: buffer, named: "recording")
+}
+```
+
+### Multiple Buffers (Overlay)
+
+```swift
+@Test(.audioSnapshot(strategy: .waveform(width: 1000, height: 300)))
+func testOverlay() async {
+    let buffer1 = // first AVAudioPCMBuffer
+    let buffer2 = // second AVAudioPCMBuffer
+    await assertAudioSnapshot(of: (buffer1, buffer2), named: "overlay")
+}
+```
+
+More examples can be found in: [AudioSnapshotTestingTests.swift](Tests/AudioSnapshotTestingTests/AudioSnapshotTestingTests.swift)
+
+### Requirements
+
+- iOS 16+ / macOS 13+ (for full visualization support)
+- Swift 6.2+ (for Swift Testing `Attachment` API)
+- No external dependencies
+
+### Snapshot Format
+
+Snapshots are stored in `__AudioSnapshots__/` directory (adjacent to test files) as ALAC-encoded CAF files:
+- Single buffer: `__AudioSnapshots__/{TestFile}/snapshot-name.caf`
+- Multiple buffers: `__AudioSnapshots__/{TestFile}/snapshot-name.1.caf`, `snapshot-name.2.caf`, etc.
 
 ### Features
 
-- [x] `AVAudioPCMBuffer` waveform snapshots
-- [x] `AVAudioPCMBuffer` overlayed waveform snapshots
-- [x] Spectrogram
-- [x] Spectra
-- [x] Different waveform rendering strategies
-- [x] Test against other reference implementations and with known audio files
-- [ ] Documentation
-- [ ] Mention JUCE
-- [ ] Link blog post and talk
-- [ ] review stashes
-- [x] Add a link to swift snapshot testing
-- [ ] Multi level comparison (first hash, then data, then image)
-- [ ] Use accelerate in downsampling
-- [x] Add file strategy
+- [x] **Swift Testing integration** - Works with Swift Testing framework via `AudioSnapshotTrait`
+- [x] **Waveform snapshots** - Visualize `AVAudioPCMBuffer` as waveforms
+- [x] **Multiple buffer overlays** - Compare and overlay multiple buffers with different colors
+- [x] **Spectrogram visualization** - Time-frequency representation of audio
+- [x] **Spectrum visualization** - Frequency domain analysis
+- [x] **ALAC compression** - Snapshots stored as lossless ALAC-encoded CAF files 
+- [x] **Configurable bit depth** - 16-bit (default) or 32-bit ALAC encoding
+- [x] **Auto-recording** - Missing snapshots are automatically recorded (test still fails to prevent CI passing)
+- [x] **Visualization on failure** - Optional PNG visualizations generated on comparison failures
+- [x] **macOS auto-open** - Optional automatic opening of visualizations in Preview
+
+## Audio Framework Integration
+
+AudioSnapshotTesting can be used with any testing framework or audio library that can output `AVAudioPCMBuffer`.
+### AudioKit (Offline Rendering)
+
+```swift
+import AudioSnapshotTesting
+import AudioKit
+import Testing
+
+@Test(.audioSnapshot(strategy: .waveform(width: 3000, height: 800)))
+func testAudioKitOfflineRendering() async throws {
+    var oscillator = Oscillator(frequency: 440)
+    var engine = AudioEngine()
+    engine.output = oscillator
+
+    var data = try engine.startTest(totalDuration: 5)
+    data.append(engine.render(duration: 5)
+
+    await assertAudioSnapshot(of: data, named: "audiokit-sine-440hz")
+}
+```
 
 ## Contributing
 
