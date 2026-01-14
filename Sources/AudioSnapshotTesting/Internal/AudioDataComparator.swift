@@ -59,23 +59,25 @@ enum AudioDataComparator {
     /// This matches the quantization that ALAC applies during encoding.
     private static func quantize(_ buffer: AVAudioPCMBuffer, bitDepth: AudioBitDepth) throws -> AVAudioPCMBuffer {
         let intFormat: AVAudioFormat?
-        switch bitDepth {
-        case .bits16:
+        let commonFormat: AVAudioCommonFormat = bitDepth == .bits16 ? .pcmFormatInt16 : .pcmFormatInt32
+
+        // For multi-channel audio (>2 channels), we need to preserve the channel layout
+        if let channelLayout = buffer.format.channelLayout {
             intFormat = AVAudioFormat(
-                commonFormat: .pcmFormatInt16,
+                commonFormat: commonFormat,
                 sampleRate: buffer.format.sampleRate,
-                channels: buffer.format.channelCount,
-                interleaved: false
+                interleaved: false,
+                channelLayout: channelLayout
             )
-        case .bits32:
+        } else {
             intFormat = AVAudioFormat(
-                commonFormat: .pcmFormatInt32,
+                commonFormat: commonFormat,
                 sampleRate: buffer.format.sampleRate,
                 channels: buffer.format.channelCount,
                 interleaved: false
             )
         }
-        
+
         guard let intFormat else {
             throw AudioComparisonError.formatCreationFailed
         }
