@@ -20,17 +20,22 @@ public struct AudioSnapshotTrait: TestTrait, SuiteTrait, TestScoping {
     /// The bit depth for ALAC encoding. Defaults to 16-bit.
     public let bitDepth: AudioBitDepth
 
+    /// The format used for storing snapshot artifacts.
+    public let format: SnapshotFormat
+
     /// Creates a new audio snapshot trait.
     /// - Parameters:
     ///   - record: Whether to record new snapshots. Defaults to `false`.
     ///   - strategy: The snapshot strategy for failure visualization. Defaults to `nil`.
     ///   - autoOpen: Whether to automatically open visualizations. Defaults to `false`.
     ///   - bitDepth: The bit depth for ALAC encoding. Defaults to `.bits16`.
-    public init(record: Bool = false, strategy: VisualisationStrategy? = nil, autoOpen: Bool = false, bitDepth: AudioBitDepth = .bits16) {
+    ///   - format: The format for storing snapshot artifacts. Defaults to `.audio`.
+    public init(record: Bool = false, strategy: VisualisationStrategy? = nil, autoOpen: Bool = false, bitDepth: AudioBitDepth = .bits16, format: SnapshotFormat = .audio) {
         self.record = record
         self.strategy = strategy
         self.autoOpen = autoOpen
         self.bitDepth = bitDepth
+        self.format = format
     }
 
     /// Called by Swift Testing to set up the test scope.
@@ -48,14 +53,16 @@ extension Trait where Self == AudioSnapshotTrait {
     ///   - strategy: The snapshot strategy for failure visualization. Defaults to `nil`.
     ///   - autoOpen: Whether to automatically open visualizations. Defaults to `false`.
     ///   - bitDepth: The bit depth for ALAC encoding. Defaults to `.bits16`.
+    ///   - format: The format for storing snapshot artifacts. Defaults to `.audio`.
     /// - Returns: An `AudioSnapshotTrait` configured with the specified options.
     public static func audioSnapshot(
         record: Bool = false,
         strategy: VisualisationStrategy? = nil,
         autoOpen: Bool = false,
-        bitDepth: AudioBitDepth = .bits16
+        bitDepth: AudioBitDepth = .bits16,
+        format: SnapshotFormat = .audio
     ) -> AudioSnapshotTrait {
-        AudioSnapshotTrait(record: record, strategy: strategy, autoOpen: autoOpen, bitDepth: bitDepth)
+        AudioSnapshotTrait(record: record, strategy: strategy, autoOpen: autoOpen, bitDepth: bitDepth, format: format)
     }
 }
 

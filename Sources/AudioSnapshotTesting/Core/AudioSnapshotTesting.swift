@@ -69,8 +69,22 @@ private struct SnapshotContext {
 
     func snapshotPath(index: Int, count: Int) -> URL {
         let suffix = count > 1 ? ".\(index + 1)" : ""
-        let fileName = "\(name)\(suffix).caf"
+        let ext: String
+        switch trait.format {
+        case .audio:
+            ext = "caf"
+        case .checksum:
+            ext = "md5"
+        }
+        let fileName = "\(name)\(suffix).\(ext)"
         return SnapshotFileManager.snapshotPath(directory: directory, fileName: fileName)
+    }
+
+    func temporaryAudioPath(index: Int, count: Int, label: String? = nil) -> URL {
+        let suffix = count > 1 ? ".\(index + 1)" : ""
+        let labelSuffix = label.map { ".\($0)" } ?? ""
+        let fileName = "\(name)\(suffix)\(labelSuffix).caf"
+        return SnapshotFileManager.temporaryFilePath(fileName: fileName)
     }
 
     func visualizationPath() -> URL {
@@ -131,7 +145,15 @@ private func recordSnapshots(
 
     for index in indicesToRecord {
         let path = context.snapshotPath(index: index, count: bufferCount)
-        try AudioFileWriter.write(buffer: buffers[index], to: path, bitDepth: context.trait.bitDepth)
+        switch context.trait.format {
+        case .audio:
+            try AudioFileWriter.write(buffer: buffers[index], to: path, bitDepth: context.trait.bitDepth)
+        case .checksum:
+            let tempPath = context.temporaryAudioPath(index: index, count: bufferCount)
+            try AudioFileWriter.write(buffer: buffers[index], to: tempPath, bitDepth: context.trait.bitDepth)
+            let checksum = try AudioChecksumWriter.computeChecksum(of: tempPath)
+            try AudioChecksumWriter.writeChecksum(checksum, to: path)
+        }
     }
 
     var message: String
@@ -168,14 +190,25 @@ private func verifySnapshots(buffers: [AVAudioPCMBuffer], context: SnapshotConte
 
 private func compareSnapshots(buffers: [AVAudioPCMBuffer], context: SnapshotContext) throws -> [(index: Int, message: String)] {
     var diffs: [(index: Int, message: String)] = []
-    
+
     for (index, buffer) in buffers.enumerated() {
         let path = context.snapshotPath(index: index, count: buffers.count)
-        if let diffMessage = try AudioDataComparator.compare(expectedURL: path, actual: buffer, bitDepth: context.trait.bitDepth) {
-            diffs.append((index, diffMessage))
+        switch context.trait.format {
+        case .audio:
+            if let diffMessage = try AudioDataComparator.compare(expectedURL: path, actual: buffer, bitDepth: context.trait.bitDepth) {
+                diffs.append((index, diffMessage))
+            }
+        case .checksum:
+            let tempPath = context.temporaryAudioPath(index: index, count: buffers.count)
+            try AudioFileWriter.write(buffer: buffer, to: tempPath, bitDepth: context.trait.bitDepth)
+            let actualChecksum = try AudioChecksumWriter.computeChecksum(of: tempPath)
+            let expectedChecksum = try AudioChecksumWriter.readChecksum(from: path)
+            if actualChecksum != expectedChecksum {
+                diffs.append((index, "Checksum mismatch: expected \(expectedChecksum), got \(actualChecksum)"))
+            }
         }
     }
-    
+
     return diffs
 }
 
@@ -186,11 +219,23 @@ private func buildFailureMessage(
 ) async throws -> String {
     let bufferCount = buffers.count
     var message = bufferCount > 1 ? "Audio snapshots differ." : diffs[0].message
-    
+
     if bufferCount > 1 {
         for diff in diffs {
             message += "\nBuffer \(diff.index + 1): \(diff.message)"
         }
+    }
+
+    for diff in diffs {
+        let buffer = buffers[diff.index]
+        let path = context.temporaryAudioPath(index: diff.index, count: bufferCount, label: "actual")
+        try AudioFileWriter.write(buffer: buffer, to: path, bitDepth: context.trait.bitDepth)
+        Attachment.record(
+            try Data(contentsOf: path),
+            named: path.lastPathComponent,
+            sourceLocation: context.sourceLocation
+        )
+        message += "\nActual audio: file://\(path.path)"
     }
 
     if let strategy = context.trait.strategy {
@@ -201,7 +246,7 @@ private func buildFailureMessage(
         )
         message += "\nFailure visualization:" + visualizationMessage
     }
-    
+
     return message
 }
 
@@ -214,7 +259,7 @@ private func generateVisualization(
     let tempPath = context.visualizationPath()
     try SnapshotFileManager.writeFile(visualData, to: tempPath)
     Attachment.record(visualData, named: "\(context.name).png", sourceLocation: context.sourceLocation)
-    
+
     #if os(macOS)
     // During developemnt, it is useful to auto open
     // generated file for easy inspection
