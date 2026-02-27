@@ -169,6 +169,40 @@ func multiChannelComparison() async throws {
     await assertAudioSnapshot(of: buffer, named: "multiChannelComparison.4ch")
 }
 
+@Test(
+    "Checksum snapshot records and verifies a deterministic buffer",
+    .audioSnapshot(record: false, format: .checksum)
+)
+func checksumRoundTrip() async throws {
+    let signal = synthesizeSignal(
+        frequencyAmplitudePairs: [(440, 0.5)],
+        count: 4410
+    )
+    let buffer = createBuffer(from: signal)
+    await assertAudioSnapshot(of: buffer, named: "checksumRoundTrip.440hz")
+}
+
+@Test(
+    "Checksum snapshot with multiple buffers uses indexed naming",
+    .audioSnapshot(record: false, format: .checksum)
+)
+func checksumMultiBuffer() async throws {
+    let signal1 = synthesizeSignal(
+        frequencyAmplitudePairs: [(440, 0.5)],
+        count: 4410
+    )
+    let signal2 = synthesizeSignal(
+        frequencyAmplitudePairs: [(880, 0.3)],
+        count: 4410
+    )
+    let buffer1 = createBuffer(from: signal1)
+    let buffer2 = createBuffer(from: signal2)
+    await assertAudioSnapshot(
+        of: [buffer1, buffer2],
+        named: "checksumMultiBuffer"
+    )
+}
+
 private func createBuffer(from samples: [Float], sampleRate: Double = 32768) -> AVAudioPCMBuffer {
     createBuffer(channels: [samples], sampleRate: sampleRate)
 }
