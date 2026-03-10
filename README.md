@@ -2,7 +2,7 @@
 
 A lightweight Swift package for snapshot testing audio buffers in your iOS/macOS apps with visual representations.
 
-[![Tests](https://github.com/infinum/AudioSnapshotTesting/actions/workflows/tests.yml/badge.svg)](https://github.com/infinum/AudioSnapshotTesting/actions/workflows/tests.yml)
+[![Tests](https://github.com/AudioKit/AudioSnapshotTesting/actions/workflows/tests.yml/badge.svg)](https://github.com/AudioKit/AudioSnapshotTesting/actions/workflows/tests.yml)
 
 ## Description
 
@@ -24,7 +24,7 @@ Add AudioSnapshotTesting as a dependency in your `Package.swift` file:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/infinum/AudioSnapshotTesting.git", from: "0.1.0")
+    .package(url: "https://github.com/AudioKit/AudioSnapshotTesting.git", from: "0.1.0")
 ]
 ```
 
@@ -135,31 +135,4 @@ We appreciate your interest and look forward to your contributions.
 
 ## License
 
-```text
-Copyright 2024 Infinum
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-```
-
-## Credits
-
-Maintained and sponsored by [Infinum](https://infinum.com).
-
-<div align="center">
-    <a href='https://infinum.com'>
-    <picture>
-        <source srcset="https://assets.infinum.com/brand/logo/static/white.svg" media="(prefers-color-scheme: dark)">
-        <img src="https://assets.infinum.com/brand/logo/static/default.svg">
-    </picture>
-    </a>
-</div>
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
